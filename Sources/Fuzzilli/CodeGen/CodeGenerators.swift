@@ -1866,6 +1866,560 @@ public let CodeGenerators: [CodeGenerator] = [
             let args = b.findOrGenerateArguments(forSignature: signature)
             b.callFunction(f, withArgs: args)
         }, catchBody: { _ in })
+    },
+
+    //
+    // WebCodecs API Generators
+    //
+
+    // VideoEncoder generator - creates and configures a VideoEncoder
+    CodeGenerator("VideoEncoderGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let encoder = b.createNamedVariable(forBuiltin: "VideoEncoder")
+
+            // Create init object with output callback and error callback
+            let output = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let error = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let initObj = b.createObject(with: ["output": output, "error": error])
+
+            // Create VideoEncoder instance
+            let videoEncoder = b.construct(encoder, withArgs: [initObj])
+
+            // Configure the encoder
+            let codec = b.loadString(chooseUniform(from: ["vp8", "vp09.00.10.08", "avc1.42001E", "av01.0.04M.08"]))
+            let width = b.loadInt(Int64.random(in: 320...1920))
+            let height = b.loadInt(Int64.random(in: 240...1080))
+            let bitrate = b.loadInt(Int64.random(in: 500000...5000000))
+            let framerate = b.loadInt(Int64.random(in: 15...60))
+
+            let config = b.createObject(with: [
+                "codec": codec,
+                "width": width,
+                "height": height,
+                "bitrate": bitrate,
+                "framerate": framerate
+            ])
+
+            b.callMethod("configure", on: videoEncoder, withArgs: [config])
+        }, catchBody: { _ in })
+    },
+
+    // VideoDecoder generator - creates and configures a VideoDecoder
+    CodeGenerator("VideoDecoderGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let decoder = b.createNamedVariable(forBuiltin: "VideoDecoder")
+
+            let output = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let error = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let initObj = b.createObject(with: ["output": output, "error": error])
+
+            let videoDecoder = b.construct(decoder, withArgs: [initObj])
+
+            let codec = b.loadString(chooseUniform(from: ["vp8", "vp09.00.10.08", "avc1.42001E", "av01.0.04M.08"]))
+            let config = b.createObject(with: ["codec": codec])
+
+            b.callMethod("configure", on: videoDecoder, withArgs: [config])
+        }, catchBody: { _ in })
+    },
+
+    // AudioEncoder generator - creates and configures an AudioEncoder
+    CodeGenerator("AudioEncoderGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let encoder = b.createNamedVariable(forBuiltin: "AudioEncoder")
+
+            let output = b.buildPlainFunction(with: .parameters(n: 2)) { args in
+                b.loadInt(0)
+            }
+            let error = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let initObj = b.createObject(with: ["output": output, "error": error])
+
+            let audioEncoder = b.construct(encoder, withArgs: [initObj])
+
+            let codec = b.loadString(chooseUniform(from: ["opus", "mp4a.40.2", "flac", "pcm"]))
+            let sampleRate = b.loadInt(chooseUniform(from: [8000, 16000, 22050, 44100, 48000]))
+            let numberOfChannels = b.loadInt(chooseUniform(from: [1, 2]))
+            let bitrate = b.loadInt(Int64.random(in: 64000...320000))
+
+            let config = b.createObject(with: [
+                "codec": codec,
+                "sampleRate": sampleRate,
+                "numberOfChannels": numberOfChannels,
+                "bitrate": bitrate
+            ])
+
+            b.callMethod("configure", on: audioEncoder, withArgs: [config])
+        }, catchBody: { _ in })
+    },
+
+    // AudioDecoder generator - creates and configures an AudioDecoder
+    CodeGenerator("AudioDecoderGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let decoder = b.createNamedVariable(forBuiltin: "AudioDecoder")
+
+            let output = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let error = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            let initObj = b.createObject(with: ["output": output, "error": error])
+
+            let audioDecoder = b.construct(decoder, withArgs: [initObj])
+
+            let codec = b.loadString(chooseUniform(from: ["opus", "mp4a.40.2", "flac", "pcm"]))
+            let sampleRate = b.loadInt(chooseUniform(from: [8000, 16000, 22050, 44100, 48000]))
+            let numberOfChannels = b.loadInt(chooseUniform(from: [1, 2]))
+
+            let config = b.createObject(with: [
+                "codec": codec,
+                "sampleRate": sampleRate,
+                "numberOfChannels": numberOfChannels
+            ])
+
+            b.callMethod("configure", on: audioDecoder, withArgs: [config])
+        }, catchBody: { _ in })
+    },
+
+    // VideoFrame generator - creates VideoFrame from various sources
+    CodeGenerator("VideoFrameGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let videoFrame = b.createNamedVariable(forBuiltin: "VideoFrame")
+
+            let sourceType = chooseUniform(from: ["ImageData", "ImageBitmap", "HTMLCanvasElement", "HTMLVideoElement"])
+
+            if sourceType == "ImageData" {
+                // Create ImageData
+                let width = b.loadInt(Int64.random(in: 320...1920))
+                let height = b.loadInt(Int64.random(in: 240...1080))
+                let imageData = b.createNamedVariable(forBuiltin: "ImageData")
+                let imgData = b.construct(imageData, withArgs: [width, height])
+
+                let timestamp = b.loadInt(Int64.random(in: 0...1000000))
+                let initObj = b.createObject(with: ["timestamp": timestamp])
+                b.construct(videoFrame, withArgs: [imgData, initObj])
+            } else {
+                // Create canvas for other types
+                let canvas = b.createNamedVariable(forBuiltin: "HTMLCanvasElement")
+                let canvasElement = b.construct(canvas)
+
+                let timestamp = b.loadInt(Int64.random(in: 0...1000000))
+                let initObj = b.createObject(with: ["timestamp": timestamp])
+                b.construct(videoFrame, withArgs: [canvasElement, initObj])
+            }
+        }, catchBody: { _ in })
+    },
+
+    // AudioData generator - creates AudioData
+    CodeGenerator("AudioDataGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let audioData = b.createNamedVariable(forBuiltin: "AudioData")
+
+            let format = b.loadString(chooseUniform(from: ["s16", "s32", "f32", "u8", "s16-planar", "s32-planar", "f32-planar"]))
+            let sampleRate = b.loadFloat(chooseUniform(from: [8000, 16000, 22050, 44100, 48000]))
+            let numberOfFrames = b.loadInt(Int64.random(in: 1024...8192))
+            let numberOfChannels = b.loadInt(chooseUniform(from: [1, 2]))
+            let timestamp = b.loadInt(Int64.random(in: 0...1000000))
+
+            let dataSize = b.loadInt(Int64.random(in: 1024...16384))
+            let typedArray = b.createNamedVariable(forBuiltin: "Float32Array")
+            let data = b.construct(typedArray, withArgs: [dataSize])
+
+            let initObj = b.createObject(with: [
+                "format": format,
+                "sampleRate": sampleRate,
+                "numberOfFrames": numberOfFrames,
+                "numberOfChannels": numberOfChannels,
+                "timestamp": timestamp,
+                "data": data
+            ])
+
+            b.construct(audioData, withArgs: [initObj])
+        }, catchBody: { _ in })
+    },
+
+    // EncodedVideoChunk generator
+    CodeGenerator("EncodedVideoChunkGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let chunk = b.createNamedVariable(forBuiltin: "EncodedVideoChunk")
+
+            let type = b.loadString(chooseUniform(from: ["key", "delta"]))
+            let timestamp = b.loadInt(Int64.random(in: 0...1000000))
+            let duration = b.loadInt(Int64.random(in: 16000...66000))
+
+            let dataSize = b.loadInt(Int64.random(in: 1024...65536))
+            let typedArray = b.createNamedVariable(forBuiltin: "Uint8Array")
+            let data = b.construct(typedArray, withArgs: [dataSize])
+
+            let initObj = b.createObject(with: [
+                "type": type,
+                "timestamp": timestamp,
+                "duration": duration,
+                "data": data
+            ])
+
+            b.construct(chunk, withArgs: [initObj])
+        }, catchBody: { _ in })
+    },
+
+    // EncodedAudioChunk generator
+    CodeGenerator("EncodedAudioChunkGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let chunk = b.createNamedVariable(forBuiltin: "EncodedAudioChunk")
+
+            let type = b.loadString(chooseUniform(from: ["key", "delta"]))
+            let timestamp = b.loadInt(Int64.random(in: 0...1000000))
+            let duration = b.loadInt(Int64.random(in: 10000...50000))
+
+            let dataSize = b.loadInt(Int64.random(in: 128...8192))
+            let typedArray = b.createNamedVariable(forBuiltin: "Uint8Array")
+            let data = b.construct(typedArray, withArgs: [dataSize])
+
+            let initObj = b.createObject(with: [
+                "type": type,
+                "timestamp": timestamp,
+                "duration": duration,
+                "data": data
+            ])
+
+            b.construct(chunk, withArgs: [initObj])
+        }, catchBody: { _ in })
+    },
+
+    // VideoColorSpace generator
+    CodeGenerator("VideoColorSpaceGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let colorSpace = b.createNamedVariable(forBuiltin: "VideoColorSpace")
+
+            let primaries = b.loadString(chooseUniform(from: ["bt709", "bt470bg", "smpte170m", "bt2020", "smpte432"]))
+            let transfer = b.loadString(chooseUniform(from: ["bt709", "smpte170m", "iec61966-2-1", "linear", "pq", "hlg"]))
+            let matrix = b.loadString(chooseUniform(from: ["rgb", "bt709", "bt470bg", "smpte170m", "bt2020-ncl"]))
+            let fullRange = b.loadBool(Bool.random())
+
+            let initObj = b.createObject(with: [
+                "primaries": primaries,
+                "transfer": transfer,
+                "matrix": matrix,
+                "fullRange": fullRange
+            ])
+
+            b.construct(colorSpace, withArgs: [initObj])
+        }, catchBody: { _ in })
+    },
+
+    // WebCodecs operations generator - encode/decode operations
+    CodeGenerator("WebCodecsEncodeDecodeGenerator", inputs: .two) { b, encoder, frame in
+        b.buildTryCatchFinally(tryBody: {
+            // Try to encode the frame
+            b.callMethod("encode", on: encoder, withArgs: [frame])
+
+            // Try flush
+            b.callMethod("flush", on: encoder)
+
+            // Try reset
+            if probability(0.3) {
+                b.callMethod("reset", on: encoder)
+            }
+
+            // Try close
+            if probability(0.2) {
+                b.callMethod("close", on: encoder)
+            }
+        }, catchBody: { _ in })
+    },
+
+    //
+    // Canvas API Generators
+    //
+
+    // Canvas 2D Context generator
+    CodeGenerator("Canvas2DContextGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let canvas = b.createNamedVariable(forBuiltin: "HTMLCanvasElement")
+            let canvasElement = b.construct(canvas)
+
+            let width = b.loadInt(Int64.random(in: 100...2000))
+            let height = b.loadInt(Int64.random(in: 100...2000))
+            b.setProperty("width", of: canvasElement, to: width)
+            b.setProperty("height", of: canvasElement, to: height)
+
+            let contextType = b.loadString("2d")
+            let ctx = b.callMethod("getContext", on: canvasElement, withArgs: [contextType])
+
+            // Random canvas operations
+            let operations = chooseUniform(from: [
+                "fillRect", "strokeRect", "clearRect", "fillText", "strokeText",
+                "beginPath", "closePath", "moveTo", "lineTo", "arc", "arcTo",
+                "bezierCurveTo", "quadraticCurveTo", "rect", "fill", "stroke"
+            ])
+
+            if operations == "fillRect" || operations == "strokeRect" || operations == "clearRect" {
+                let x = b.loadInt(Int64.random(in: 0...500))
+                let y = b.loadInt(Int64.random(in: 0...500))
+                let w = b.loadInt(Int64.random(in: 10...200))
+                let h = b.loadInt(Int64.random(in: 10...200))
+                b.callMethod(operations, on: ctx, withArgs: [x, y, w, h])
+            } else if operations == "moveTo" || operations == "lineTo" {
+                let x = b.loadInt(Int64.random(in: 0...500))
+                let y = b.loadInt(Int64.random(in: 0...500))
+                b.callMethod(operations, on: ctx, withArgs: [x, y])
+            }
+        }, catchBody: { _ in })
+    },
+
+    // OffscreenCanvas generator
+    CodeGenerator("OffscreenCanvasGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let offscreen = b.createNamedVariable(forBuiltin: "OffscreenCanvas")
+
+            let width = b.loadInt(Int64.random(in: 100...2000))
+            let height = b.loadInt(Int64.random(in: 100...2000))
+
+            let canvas = b.construct(offscreen, withArgs: [width, height])
+
+            let contextType = b.loadString(chooseUniform(from: ["2d", "webgl", "webgl2", "bitmaprenderer"]))
+            b.callMethod("getContext", on: canvas, withArgs: [contextType])
+        }, catchBody: { _ in })
+    },
+
+    // ImageBitmap generator
+    CodeGenerator("ImageBitmapGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            // Create source (ImageData)
+            let width = b.loadInt(Int64.random(in: 100...1000))
+            let height = b.loadInt(Int64.random(in: 100...1000))
+            let imageData = b.createNamedVariable(forBuiltin: "ImageData")
+            let imgData = b.construct(imageData, withArgs: [width, height])
+
+            // Create bitmap options
+            let resizeWidth = b.loadInt(Int64.random(in: 50...500))
+            let resizeHeight = b.loadInt(Int64.random(in: 50...500))
+            let resizeQuality = b.loadString(chooseUniform(from: ["pixelated", "low", "medium", "high"]))
+
+            let options = b.createObject(with: [
+                "resizeWidth": resizeWidth,
+                "resizeHeight": resizeHeight,
+                "resizeQuality": resizeQuality
+            ])
+
+            // Call createImageBitmap
+            let createImageBitmap = b.createNamedVariable(forBuiltin: "createImageBitmap")
+            b.callFunction(createImageBitmap, withArgs: [imgData, options])
+        }, catchBody: { _ in })
+    },
+
+    //
+    // WebGL API Generators
+    //
+
+    // WebGL Context generator
+    CodeGenerator("WebGLContextGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let canvas = b.createNamedVariable(forBuiltin: "HTMLCanvasElement")
+            let canvasElement = b.construct(canvas)
+
+            let contextType = b.loadString(chooseUniform(from: ["webgl", "webgl2", "experimental-webgl"]))
+            let attrs = b.createObject(with: [:])
+
+            let gl = b.callMethod("getContext", on: canvasElement, withArgs: [contextType, attrs])
+
+            // WebGL operations
+            let clearColor = b.createNamedVariable(forBuiltin: "clearColor")
+            let r = b.loadFloat(Double.random(in: 0...1))
+            let g = b.loadFloat(Double.random(in: 0...1))
+            let bl = b.loadFloat(Double.random(in: 0...1))
+            let a = b.loadFloat(Double.random(in: 0...1))
+            b.callMethod("clearColor", on: gl, withArgs: [r, g, bl, a])
+
+            let clearBit = b.loadInt(16384) // COLOR_BUFFER_BIT
+            b.callMethod("clear", on: gl, withArgs: [clearBit])
+        }, catchBody: { _ in })
+    },
+
+    // WebGL Buffer generator
+    CodeGenerator("WebGLBufferGenerator", inputs: .one) { b, gl in
+        b.buildTryCatchFinally(tryBody: {
+            let buffer = b.callMethod("createBuffer", on: gl)
+
+            let target = b.loadInt(chooseUniform(from: [34962, 34963])) // ARRAY_BUFFER or ELEMENT_ARRAY_BUFFER
+            b.callMethod("bindBuffer", on: gl, withArgs: [target, buffer])
+
+            let size = b.loadInt(Int64.random(in: 1024...65536))
+            let typedArray = b.createNamedVariable(forBuiltin: "Float32Array")
+            let data = b.construct(typedArray, withArgs: [size])
+
+            let usage = b.loadInt(chooseUniform(from: [35044, 35048, 35040])) // STATIC_DRAW, STREAM_DRAW, DYNAMIC_DRAW
+            b.callMethod("bufferData", on: gl, withArgs: [target, data, usage])
+        }, catchBody: { _ in })
+    },
+
+    // WebGL Shader generator
+    CodeGenerator("WebGLShaderGenerator", inputs: .one) { b, gl in
+        b.buildTryCatchFinally(tryBody: {
+            let shaderType = b.loadInt(chooseUniform(from: [35633, 35632])) // VERTEX_SHADER or FRAGMENT_SHADER
+            let shader = b.callMethod("createShader", on: gl, withArgs: [shaderType])
+
+            let shaderSource = b.loadString(chooseUniform(from: [
+                "void main() { gl_Position = vec4(0.0, 0.0, 0.0, 1.0); }",
+                "precision mediump float; void main() { gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }"
+            ]))
+
+            b.callMethod("shaderSource", on: gl, withArgs: [shader, shaderSource])
+            b.callMethod("compileShader", on: gl, withArgs: [shader])
+        }, catchBody: { _ in })
+    },
+
+    //
+    // WebAudio API Generators
+    //
+
+    // AudioContext generator
+    CodeGenerator("AudioContextGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let audioContext = b.createNamedVariable(forBuiltin: "AudioContext")
+            let ctx = b.construct(audioContext)
+
+            // Get sample rate
+            b.getProperty("sampleRate", of: ctx)
+
+            // Get destination
+            let destination = b.getProperty("destination", of: ctx)
+
+            // Resume/suspend operations
+            if probability(0.5) {
+                b.callMethod("resume", on: ctx)
+            }
+        }, catchBody: { _ in })
+    },
+
+    // OscillatorNode generator
+    CodeGenerator("OscillatorNodeGenerator", inputs: .one) { b, audioContext in
+        b.buildTryCatchFinally(tryBody: {
+            let oscillator = b.callMethod("createOscillator", on: audioContext)
+
+            let type = b.loadString(chooseUniform(from: ["sine", "square", "sawtooth", "triangle"]))
+            b.setProperty("type", of: oscillator, to: type)
+
+            let frequency = b.loadFloat(Double.random(in: 20...20000))
+            let frequencyParam = b.getProperty("frequency", of: oscillator)
+            b.setProperty("value", of: frequencyParam, to: frequency)
+
+            let destination = b.getProperty("destination", of: audioContext)
+            b.callMethod("connect", on: oscillator, withArgs: [destination])
+
+            b.callMethod("start", on: oscillator)
+
+            if probability(0.3) {
+                let stopTime = b.loadFloat(Double.random(in: 0.1...2.0))
+                b.callMethod("stop", on: oscillator, withArgs: [stopTime])
+            }
+        }, catchBody: { _ in })
+    },
+
+    // GainNode generator
+    CodeGenerator("GainNodeGenerator", inputs: .one) { b, audioContext in
+        b.buildTryCatchFinally(tryBody: {
+            let gainNode = b.callMethod("createGain", on: audioContext)
+
+            let gain = b.loadFloat(Double.random(in: 0...2))
+            let gainParam = b.getProperty("gain", of: gainNode)
+            b.setProperty("value", of: gainParam, to: gain)
+
+            let destination = b.getProperty("destination", of: audioContext)
+            b.callMethod("connect", on: gainNode, withArgs: [destination])
+        }, catchBody: { _ in })
+    },
+
+    // BiquadFilterNode generator
+    CodeGenerator("BiquadFilterNodeGenerator", inputs: .one) { b, audioContext in
+        b.buildTryCatchFinally(tryBody: {
+            let filter = b.callMethod("createBiquadFilter", on: audioContext)
+
+            let type = b.loadString(chooseUniform(from: ["lowpass", "highpass", "bandpass", "lowshelf", "highshelf", "peaking", "notch", "allpass"]))
+            b.setProperty("type", of: filter, to: type)
+
+            let frequency = b.loadFloat(Double.random(in: 20...20000))
+            let frequencyParam = b.getProperty("frequency", of: filter)
+            b.setProperty("value", of: frequencyParam, to: frequency)
+
+            let q = b.loadFloat(Double.random(in: 0.01...10))
+            let qParam = b.getProperty("Q", of: filter)
+            b.setProperty("value", of: qParam, to: q)
+
+            let destination = b.getProperty("destination", of: audioContext)
+            b.callMethod("connect", on: filter, withArgs: [destination])
+        }, catchBody: { _ in })
+    },
+
+    //
+    // WebRTC API Generators
+    //
+
+    // RTCPeerConnection generator
+    CodeGenerator("RTCPeerConnectionGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let rtcPeerConnection = b.createNamedVariable(forBuiltin: "RTCPeerConnection")
+
+            let iceServers = b.createArray(with: [])
+            let config = b.createObject(with: ["iceServers": iceServers])
+
+            let pc = b.construct(rtcPeerConnection, withArgs: [config])
+
+            // Create offer
+            b.callMethod("createOffer", on: pc)
+
+            // Get connection state
+            b.getProperty("connectionState", of: pc)
+            b.getProperty("iceConnectionState", of: pc)
+        }, catchBody: { _ in })
+    },
+
+    // RTCDataChannel generator
+    CodeGenerator("RTCDataChannelGenerator", inputs: .one) { b, peerConnection in
+        b.buildTryCatchFinally(tryBody: {
+            let label = b.loadString(b.randomString())
+            let options = b.createObject(with: [:])
+
+            let dataChannel = b.callMethod("createDataChannel", on: peerConnection, withArgs: [label, options])
+
+            // Set event handlers
+            let onopen = b.buildPlainFunction(with: .parameters(n: 0)) { args in
+                b.loadInt(0)
+            }
+            b.setProperty("onopen", of: dataChannel, to: onopen)
+
+            let onmessage = b.buildPlainFunction(with: .parameters(n: 1)) { args in
+                b.loadInt(0)
+            }
+            b.setProperty("onmessage", of: dataChannel, to: onmessage)
+
+            // Try to send data
+            let message = b.loadString(b.randomString())
+            b.callMethod("send", on: dataChannel, withArgs: [message])
+        }, catchBody: { _ in })
+    },
+
+    // MediaStream generator
+    CodeGenerator("MediaStreamGenerator") { b in
+        b.buildTryCatchFinally(tryBody: {
+            let mediaStream = b.createNamedVariable(forBuiltin: "MediaStream")
+            let stream = b.construct(mediaStream)
+
+            b.getProperty("id", of: stream)
+            b.getProperty("active", of: stream)
+            b.callMethod("getTracks", on: stream)
+            b.callMethod("getAudioTracks", on: stream)
+            b.callMethod("getVideoTracks", on: stream)
+        }, catchBody: { _ in })
     }
 ]
 

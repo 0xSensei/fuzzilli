@@ -195,4 +195,37 @@ public let codeGeneratorWeights = [
     "ApiMethodCallGenerator":                   15,
     "ApiFunctionCallGenerator":                 15,
     "VoidGenerator":                            1,
+
+    // WebCodecs API generators
+    "VideoEncoderGenerator":                    10,
+    "VideoDecoderGenerator":                    10,
+    "AudioEncoderGenerator":                    10,
+    "AudioDecoderGenerator":                    10,
+    "VideoFrameGenerator":                      8,
+    "AudioDataGenerator":                       8,
+    "EncodedVideoChunkGenerator":               5,
+    "EncodedAudioChunkGenerator":               5,
+    "VideoColorSpaceGenerator":                 3,
+    "WebCodecsEncodeDecodeGenerator":           7,
+
+    // Canvas API generators
+    "Canvas2DContextGenerator":                 10,
+    "OffscreenCanvasGenerator":                 8,
+    "ImageBitmapGenerator":                     7,
+
+    // WebGL API generators
+    "WebGLContextGenerator":                    10,
+    "WebGLBufferGenerator":                     8,
+    "WebGLShaderGenerator":                     8,
+
+    // WebAudio API generators
+    "AudioContextGenerator":                    10,
+    "OscillatorNodeGenerator":                  8,
+    "GainNodeGenerator":                        7,
+    "BiquadFilterNodeGenerator":                7,
+
+    // WebRTC API generators
+    "RTCPeerConnectionGenerator":               8,
+    "RTCDataChannelGenerator":                  7,
+    "MediaStreamGenerator":                     7,
 ]
